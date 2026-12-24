@@ -13,6 +13,9 @@ learn the most when you write the code yourself.
 
 The code is now at the end of **chapter 5**, "Give your agent a tool".
 
+The folder `checkpoints` contains the complete project at the end of each chapter, from
+chapter 2 on. Each one is a separate project with its own `pyproject.toml`.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and an API key from OpenAI. Create a file

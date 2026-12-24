@@ -1,0 +1,25 @@
+[project]
+name = "case-desk"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "akgentic-agent==1.11.0",
+    "akgentic-core==1.6.0",
+    "akgentic-llm==2.6.1",
+    "akgentic-team==1.14.0",
+    "akgentic-tool==1.14.2",
+]
+
+[project.scripts]
+case-desk = "case_desk.main:main"
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
