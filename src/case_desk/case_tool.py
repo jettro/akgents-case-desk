@@ -8,6 +8,7 @@ from case_desk.cases import Case, load_cases, save_cases
 
 class CaseTool(ToolCard):
     cases_file: str
+    allow_notes: bool = True
 
     def get_tools(self) -> list[Callable[..., str]]:
         cases_file = self.cases_file
@@ -37,4 +38,4 @@ class CaseTool(ToolCard):
             save_cases(cases_file, cases)
             return f"The note is saved in {case_id}"
 
-        return [read_case, add_note]
+        return [read_case, add_note] if self.allow_notes else [read_case]

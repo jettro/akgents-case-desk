@@ -1,45 +1,44 @@
 # src/case_desk/team.py
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from akgentic.core import ActorSystem, AgentCard
-from akgentic.team import TeamCard, TeamCardMember, TeamManager, TeamRuntime, YamlEventStore
+from akgentic.catalog import Catalog, YamlEntryRepository, set_allowed_prefixes
+from akgentic.core import ActorSystem
+from akgentic.team import (
+    Process,
+    TeamCard,
+    TeamManager,
+    TeamRuntime,
+    YamlEventStore,
+    hash_agent_card,
+)
 
-from case_desk.cases import CaseConfig
-from case_desk.coordinator import CoordinatorAgent
-from case_desk.model_triage import ModelTriageAgent
-from case_desk.triage import TriageAgent
+set_allowed_prefixes(["case_desk.case_tool."])
 
 
-def case_team(triage_class: type[TriageAgent], cases_file: str) -> TeamCard:
-    coordinator = AgentCard(
-        description="Receives the cases and keeps track of the decisions.",
-        agent_class=CoordinatorAgent,
-        config=CaseConfig(name="@Coordinator", role="Coordinator", cases_file=cases_file),
-    )
-    triage = AgentCard(
-        description="Decides how urgent a case is.",
-        agent_class=triage_class,
-        config=CaseConfig(name="@Triage", role="Triage", cases_file=cases_file),
-    )
-    return TeamCard(
-        name="case-desk",
-        description="Handles support cases.",
-        entry_point=TeamCardMember(card=coordinator),
-        members=[TeamCardMember(card=triage)],
-    )
+def load_team_card(team_file: Path) -> TeamCard:
+    with TemporaryDirectory() as folder:
+        catalog = Catalog(YamlEntryRepository(Path(folder)))
+        entries = catalog.import_namespace_yaml(team_file.read_text())
+        return catalog.load_team(entries[0].namespace)
+
+
+def has_changed(saved: Process, card: TeamCard) -> bool:
+    old = {ref.card_hash for ref in saved.agent_cards}
+    return old != {hash_agent_card(agent) for agent in card.agent_cards.values()}
 
 
 def open_team(
-    system: ActorSystem,
-    data: Path,
-    triage_class: type[TriageAgent] = ModelTriageAgent,
-    cases_file: str = "cases.json",
+    system: ActorSystem, data: Path, team_file: Path = Path("team.yaml")
 ) -> tuple[TeamManager, TeamRuntime]:
+    card = load_team_card(team_file)
     store = YamlEventStore(data)
     manager = TeamManager(actor_system=system, event_store=store)
     saved = store.list_teams()
     if saved:
+        if has_changed(saved[0], card):
+            print(f"This team is older than {team_file}. Delete {data} to start a new team.")
         team_id = saved[0].team_id
         manager.stop_team(team_id)  # after a crash, the team is still marked as running
         return manager, manager.resume_team(team_id)
-    return manager, manager.create_team(case_team(triage_class, cases_file))
+    return manager, manager.create_team(card)

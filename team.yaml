@@ -1,0 +1,137 @@
+# team.yaml
+namespace: case-desk
+user_id: anonymous
+name: case-desk
+description: Handles support cases.
+
+entries:
+  # Values that more than one agent uses
+  cases-file:
+    kind: model
+    model_type: akgentic.catalog.NativeValue
+    payload:
+      value: cases.json
+
+  desk-model:
+    kind: model
+    model_type: akgentic.llm.ModelConfig
+    payload:
+      provider: openai
+      model: gpt-6-luna
+
+  limits:
+    kind: model
+    model_type: akgentic.llm.RunUsageLimits
+    payload:
+      run_request_limit: 10
+      tool_calls_limit: 5
+
+  # Tools
+  read-and-write-cases:
+    kind: tool
+    model_type: case_desk.case_tool.CaseTool
+    payload:
+      cases_file: { __ref__: cases-file }
+
+  read-cases:
+    kind: tool
+    model_type: case_desk.case_tool.CaseTool
+    payload:
+      cases_file: { __ref__: cases-file }
+      allow_notes: false
+
+  no-hiring:
+    kind: tool
+    model_type: akgentic.tool.team.TeamTool
+    payload:
+      hire_team_members: false
+      fire_team_members: false
+
+  # Agents
+  person:
+    kind: agent
+    model_type: akgentic.core.AgentCard
+    payload:
+      description: The seat of the people who use the web page.
+      agent_class: case_desk.person.PersonAgent
+      config:
+        name: "@Person"
+        role: Person
+
+
+  coordinator:
+    kind: agent
+    model_type: akgentic.core.AgentCard
+    payload:
+      description: Receives the cases and keeps track of the decisions.
+      agent_class: case_desk.coordinator.CoordinatorAgent
+      config:
+        name: "@Coordinator"
+        role: Coordinator
+        cases_file: { __ref__: cases-file }
+
+  triage:
+    kind: agent
+    model_type: akgentic.core.AgentCard
+    payload:
+      description: Decides how urgent a case is.
+      agent_class: case_desk.model_triage.ModelTriageAgent
+      config:
+        name: "@Triage"
+        role: Triage
+        cases_file: { __ref__: cases-file }
+        model_cfg: { __ref__: desk-model }
+        run_usage_limits: { __ref__: limits }
+        tools:
+          - { __ref__: read-and-write-cases }
+        prompt: |
+          You decide how urgent a support case is.
+
+          Priority 1: the whole company, or a large part of it, cannot work.
+          Priority 2: one person or one team cannot work.
+          Priority 3: everything else.
+
+          Judge what is really going on, not the words that the writer uses.
+
+          If the description mentions another case, read that case before you decide. If both
+          cases are about the same problem, give them the same priority and add a note to
+          {case_id} that names the other case.
+
+          The case: {case_id}
+          The description: {description}
+
+  planner:
+    kind: agent
+    model_type: akgentic.core.AgentCard
+    payload:
+      description: Makes a plan for a case.
+      agent_class: case_desk.planner.PlannerAgent
+      config:
+        name: "@Planner"
+        role: Planner
+        model_cfg: { __ref__: desk-model }
+        run_usage_limits: { __ref__: limits }
+        tools:
+          - { __ref__: read-cases }
+          - { __ref__: no-hiring }
+        prompt:
+          template: |
+            You make plans for the people of a support desk.
+
+            Give two to four short steps. Each step is something a person can do today.
+            Use only facts from the case and its notes. If you need to know more, make a step
+            to find it out.
+            Start each step with the department that does it: IT, Facilities or Front desk.
+
+  # The team
+  team:
+    kind: team
+    model_type: akgentic.team.TeamCard
+    payload:
+      entry_point:
+        card: { __ref__: person }
+      members:
+        - card: { __ref__: coordinator }
+          members:
+            - card: { __ref__: triage }
+            - card: { __ref__: planner }

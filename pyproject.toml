@@ -8,7 +8,10 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "akgentic-agent==1.11.0",
+    "akgentic-catalog==2.3.0",
     "akgentic-core==1.6.0",
+    "akgentic-infra==1.19.0",
     "akgentic-llm==2.6.1",
     "akgentic-team==1.14.0",
     "akgentic-tool==1.14.2",
@@ -16,6 +19,10 @@ dependencies = [
 
 [project.scripts]
 case-desk = "case_desk.main:main"
+case-desk-server = "case_desk.server:main"
+
+[tool.logfire]
+ignore_no_config = true
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]

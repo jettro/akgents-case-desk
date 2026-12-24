@@ -30,7 +30,8 @@
     "notes": [
       "Related case: case_5, which reports that nobody in the company can log in.",
       "Related to case_5, which reports that nobody in the company can log in.",
-      "Same company-wide login outage as case_5."
+      "Same company-wide login outage as case_5.",
+      "This is the same unresolved company-wide login issue as case_5."
     ]
   }
 ]
