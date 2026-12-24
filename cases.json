@@ -1,0 +1,36 @@
+[
+  {
+    "case_id": "case_1",
+    "description": "The coffee machine on the second floor is broken",
+    "notes": []
+  },
+  {
+    "case_id": "case_2",
+    "description": "Urgent: the mail server is down for the whole company",
+    "notes": []
+  },
+  {
+    "case_id": "case_3",
+    "description": "My laptop needs a new battery",
+    "notes": []
+  },
+  {
+    "case_id": "case_4",
+    "description": "Not urgent: the meeting room needs a new whiteboard",
+    "notes": []
+  },
+  {
+    "case_id": "case_5",
+    "description": "Nobody in the company can log in since this morning",
+    "notes": []
+  },
+  {
+    "case_id": "case_6",
+    "description": "It is still not solved, see case_5",
+    "notes": [
+      "Related case: case_5, which reports that nobody in the company can log in.",
+      "Related to case_5, which reports that nobody in the company can log in.",
+      "Same company-wide login outage as case_5."
+    ]
+  }
+]
