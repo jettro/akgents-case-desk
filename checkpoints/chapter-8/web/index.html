@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Case desk</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+    article { border: 1px solid #8886; border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
+    h2 { font-size: 1rem; margin: 0; }
+    p { margin: .5rem 0; }
+    button, input { font: inherit; padding: .3rem .8rem; border-radius: .5rem; border: 1px solid #8888; }
+    form { display: flex; gap: .5rem; margin-top: .5rem; }
+    input { flex: 1; min-width: 0; }
+    .status { font-weight: 600; }
+    #log { font: .85rem/1.6 ui-monospace, monospace; padding-left: 1.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Case desk</h1>
+  <p id="connection" role="status">Connecting...</p>
+  <main id="cases"></main>
+  <h2>Who said what</h2>
+  <ol id="log"></ol>
+
+  <template id="case">
+    <article>
+      <h2></h2>
+      <p class="description"></p>
+      <p class="status" role="status">New</p>
+      <p class="summary"></p>
+      <ol class="plan"></ol>
+      <button class="handle">Make a plan</button>
+      <div class="answer" hidden>
+        <button class="approve">Approve</button>
+        <form>
+          <input aria-label="What should change?" placeholder="What should change?" required>
+          <button>Ask for a change</button>
+        </form>
+      </div>
+    </article>
+  </template>
+
+  <script>
+    const cards = {};
+    const seen = new Set();
+    let teamId;
+
+    async function send(type, fields) {
+      const team = await (await fetch(`/teams/${teamId}`)).json();
+      if (team.status !== "running") await fetch(`/teams/${teamId}/restore`, { method: "POST" });
+      const message = { __model__: `case_desk.messages.${type}`, ...fields };
+      const answer = await fetch(`/teams/${teamId}/message`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      if (!answer.ok) alert(`The server refused the message (${answer.status}).`);
+    }
+
+    function addCase({ case_id, description }) {
+      const card = document.getElementById("case").content.cloneNode(true).firstElementChild;
+      const find = (selector) => card.querySelector(selector);
+      find("h2").textContent = case_id;
+      find(".description").textContent = description;
+      find(".handle").onclick = () => send("HandleCase", { case_id });
+      find(".approve").onclick = () => send("AnswerPlan", { case_id });
+      find("form").onsubmit = (event) => {
+        event.preventDefault();
+        send("AnswerPlan", { case_id, comment: find("input").value });
+        event.target.reset();
+      };
+      cards[case_id] = find;
+      document.getElementById("cases").append(card);
+    }
+
+    function show(event) {
+      if (!event.__model__.endsWith(".SentMessage") || seen.has(event.id)) return;
+      seen.add(event.id);
+      const { message, sender, recipient } = event;
+      const type = message.__model__.split(".").pop();
+      const line = document.createElement("li");
+      line.textContent = `${sender.name} -> ${recipient.name}: ${type} ${message.case_id ?? ""}`;
+      document.getElementById("log").append(line);
+
+      const find = cards[message.case_id];
+      if (!find) return;
+      if (type === "HandleCase" || type === "AnswerPlan") {
+        find(".status").textContent = "The team is working...";
+      }
+      if (type === "CaseHandled") {
+        const hasPlan = message.plan.length > 0;
+        find(".status").textContent = message.approved ? "Approved" : hasPlan ? "Waiting for approval" : "No plan";
+        find(".summary").textContent = message.summary;
+        find(".plan").replaceChildren(...message.plan.map((step) => {
+          const item = document.createElement("li");
+          item.textContent = step;
+          return item;
+        }));
+        find(".handle").hidden = hasPlan;
+        find(".answer").hidden = !hasPlan || message.approved;
+      }
+    }
+
+    function listen() {
+      const socket = new WebSocket(`ws://${location.host}/ws/${teamId}`);
+      const connection = document.getElementById("connection");
+      socket.onopen = () => { connection.textContent = "Connected"; };
+      socket.onmessage = (event) => show(JSON.parse(event.data));
+      socket.onclose = () => { connection.textContent = "Not connected. Start the server and reload this page."; };
+    }
+
+    async function start() {
+      const desk = await (await fetch("/desk")).json();
+      teamId = desk.team_id;
+      desk.cases.forEach(addCase);
+      const history = await (await fetch(`/teams/${teamId}/events`)).json();
+      history.events.forEach((saved) => show(saved.event));
+      listen();
+    }
+
+    start();
+  </script>
+</body>
+</html>
