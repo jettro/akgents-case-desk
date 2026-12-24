@@ -1,0 +1,8 @@
+[
+  {"proposal_id": "talk_1", "decision": "fits", "same_subject_as": "talk_4"},
+  {"proposal_id": "talk_2", "decision": "doesn't fit"},
+  {"proposal_id": "talk_3", "decision": "needs a change"},
+  {"proposal_id": "talk_4", "decision": "fits", "same_subject_as": "talk_1"},
+  {"proposal_id": "talk_5", "decision": "needs a change"},
+  {"proposal_id": "talk_6", "decision": "doesn't fit"}
+]

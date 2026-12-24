@@ -1,0 +1,8 @@
+[
+  {"proposal_id": "talk_1", "title": "Twice as fast", "description": "How we made our website twice as fast. A true story with numbers.", "minutes": 30},
+  {"proposal_id": "talk_2", "title": "The best product", "description": "Why our product is the best on the market, by our sales team.", "minutes": 45},
+  {"proposal_id": "talk_3", "title": "Testing without fear", "description": "A workshop about testing. Bring your laptop.", "minutes": 120},
+  {"proposal_id": "talk_4", "title": "A faster web shop", "description": "We cut the loading time of our web shop in half. What we measured, what we changed and what did not help.", "minutes": 40},
+  {"proposal_id": "talk_5", "title": "Reading old code", "description": "Practical ways to understand code that nobody dares to touch, with examples from a real project.", "minutes": 60},
+  {"proposal_id": "talk_6", "title": "My trip around the world", "description": "Photos and stories from a year of travelling.", "minutes": 30}
+]

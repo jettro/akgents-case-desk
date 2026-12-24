@@ -16,7 +16,8 @@ plan for each case, waits until a person approves it, and has a web page.
 
 The folder `checkpoints` contains the complete project at the end of each chapter, from
 chapter 2 on. Each one is a separate project with its own `pyproject.toml`. The one of
-chapter 9 is an example of another idea: a team that judges talks for a meetup.
+chapter 9 is an example of another idea: a team that judges talks for a meetup. A coding
+agent built it from `idea.md`, with the case desk as its example.
 
 ## Run it
 

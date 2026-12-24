@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from akgentic.catalog import Catalog, YamlEntryRepository, set_allowed_prefixes
+from akgentic.catalog import Catalog, YamlEntryRepository
 from akgentic.core import ActorSystem
 from akgentic.team import (
     Process,
@@ -11,8 +11,6 @@ from akgentic.team import (
     YamlEventStore,
     hash_agent_card,
 )
-
-set_allowed_prefixes(["case_desk.case_tool."])
 
 
 def load_team_card(team_file: Path) -> TeamCard:
